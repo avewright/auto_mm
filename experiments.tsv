@@ -1,2 +1,12 @@
 timestamp	experiment	brier	status	notes
 2026-03-10 13:15:46	baseline	0.165209	success	winning_solution_reproduction | 466s
+2026-03-10 13:21:51	exp01_diff_features	0.165851	no_improvement	add diff box score features | 91s | 43f
+2026-03-10 13:23:36	exp02_all_boxscore	0.166494	no_improvement	all box score features + diffs | 105s | 95f
+2026-03-10 13:25:03	exp03_winpct_quality	0.164621	improved	add win% and quality diff | 87s | 34f
+2026-03-10 13:27:24	exp04_late_season	0.165859	no_improvement	add late-season performance | 141s | 35f
+2026-03-10 13:31:40	exp05_efficiency	0.166090	no_improvement	add shooting/efficiency features | 256s | 41f
+2026-03-10 13:34:53	exp06_kitchen_sink	0.166201	no_improvement	all features combined | 193s | 118f
+2026-03-10 13:38:45	exp07_gpu_baseline	0.165198	no_improvement	GPU XGBoost baseline | 232s | 29f
+2026-03-10 13:43:16	exp08_deeper_faster	0.168191	no_improvement	deeper model, higher LR, all features | 272s | 118f
+2026-03-10 13:52:02	exp09_regularized	0.167169	no_improvement	regularized deeper model with all features | 525s | 118f
+2026-03-10 13:55:04	exp10_conservative	0.165930	no_improvement	very conservative model to reduce overfitting | 182s | 29f
