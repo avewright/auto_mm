@@ -4,12 +4,12 @@ timestamp	experiment	brier	status	notes
 2026-03-10 13:23:36	exp02_all_boxscore	0.166494	no_improvement	all box score features + diffs | 105s | 95f
 2026-03-10 13:25:03	exp03_winpct_quality	0.164621	improved	add win% and quality diff | 87s | 34f
 2026-03-10 13:27:24	exp04_late_season	0.165859	no_improvement	add late-season performance | 141s | 35f
-2026-03-10 13:31:40	exp05_efficiency	0.166090	no_improvement	add shooting/efficiency features | 256s | 41f
+2026-03-10 13:31:40	exp05_efficiency	0.16609	no_improvement	add shooting/efficiency features | 256s | 41f
 2026-03-10 13:34:53	exp06_kitchen_sink	0.166201	no_improvement	all features combined | 193s | 118f
 2026-03-10 13:38:45	exp07_gpu_baseline	0.165198	no_improvement	GPU XGBoost baseline | 232s | 29f
 2026-03-10 13:43:16	exp08_deeper_faster	0.168191	no_improvement	deeper model, higher LR, all features | 272s | 118f
 2026-03-10 13:52:02	exp09_regularized	0.167169	no_improvement	regularized deeper model with all features | 525s | 118f
-2026-03-10 13:55:04	exp10_conservative	0.165930	no_improvement	very conservative model to reduce overfitting | 182s | 29f
+2026-03-10 13:55:04	exp10_conservative	0.16593	no_improvement	very conservative model to reduce overfitting | 182s | 29f
 2026-03-10 14:02:03	exp11_massey_agg	0.164806	no_improvement	add aggregate Massey rankings | 71s | 40f
 2026-03-10 14:03:08	exp12_massey_individual	0.167594	no_improvement	add POM, SAG, MOR rankings | 65s | 43f
 2026-03-10 14:04:01	exp13_massey_combo	0.167868	no_improvement	aggregate + POM + SAG | 53s | 46f
@@ -24,9 +24,19 @@ timestamp	experiment	brier	status	notes
 2026-03-10 14:20:33	exp22_nested_calibration	0.164812	no_improvement	nested spline calibration | 131s | 35f
 2026-03-10 14:22:21	exp23_temporal_weights	0.164709	no_improvement	temporal weights (recent seasons weighted more) | 107s | 35f
 2026-03-10 14:24:31	exp24_logistic	0.166605	no_improvement	logistic objective for direct probability | 130s | 35f
-2026-03-10 14:26:39	exp25_isotonic	0.162780	improved	isotonic regression calibration | 128s | 35f
+2026-03-10 14:26:39	exp25_isotonic	0.16278	improved	isotonic regression calibration | 128s | 35f
 2026-03-10 14:34:41	exp26_lower_eta	0.164531	no_improvement	lower learning rate, more rounds | 482s | 35f
 2026-03-10 14:35:25	exp27_higher_eta	0.164655	no_improvement	higher learning rate, fewer rounds | 44s | 35f
 2026-03-10 14:36:38	exp28_more_trees	0.164909	no_improvement	more parallel trees | 73s | 35f
 2026-03-10 14:39:25	exp29_soft_reg	0.164583	no_improvement	soft L1+L2 regularization | 167s | 35f
 2026-03-10 14:41:29	exp30_combine_temporal	0.164919	no_improvement	combine SoS + temporal weighting | 124s | 38f
+2026-03-10 14:48:09	exp31_nested_isotonic	0.165678	no_improvement	nested isotonic calibration (no leak) | 72s | 35f
+2026-03-10 14:49:42	exp32_isotonic_sos	0.162991	no_improvement	isotonic + SoS features | 93s | 38f
+2026-03-10 14:51:26	exp33_isotonic_full	0.163733	no_improvement	isotonic + all good features | 104s | 43f
+2026-03-10 14:53:56	exp34_isotonic_low_eta	0.162657	improved	isotonic + lower eta + more rounds | 151s | 35f
+2026-03-10 14:55:35	exp35_isotonic_temporal	0.163166	no_improvement	isotonic + temporal weights | 98s | 35f
+2026-03-10 14:57:31	exp39_isotonic_deep	0.163419	no_improvement	isotonic + deeper trees | 110s | 35f
+2026-03-10 14:59:09	exp40_isotonic_orig	0.163701	no_improvement	isotonic + original baseline features only | 98s | 29f
+2026-03-10 15:20:21	exp36_lgbm_isotonic	0.163797	no_improvement	LightGBM + isotonic | 255s | 35f
+2026-03-10 15:24:59	exp37_lgbm_spline	0.165364	no_improvement	LightGBM + spline | 278s | 35f
+2026-03-10 15:27:41	exp38_ensemble	0.162896	no_improvement	XGB+LGB ensemble | 162s | 35f
