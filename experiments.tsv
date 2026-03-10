@@ -20,3 +20,13 @@ timestamp	experiment	brier	status	notes
 2026-03-10 14:08:46	exp18_massey_diff_only	0.164583	improved	just add aggregate rank diff | 77s | 35f
 2026-03-10 14:09:34	exp19_massey_margin_diff	0.164836	no_improvement	rank diff + margin elo diff | 48s | 36f
 2026-03-10 14:11:11	exp20_rank_instead_seed	0.165565	no_improvement	replace seeds with Massey ranks | 97s | 34f
+2026-03-10 14:18:22	exp21_combine_best	0.164588	no_improvement	combine SoS + Massey + winpct | 207s | 38f
+2026-03-10 14:20:33	exp22_nested_calibration	0.164812	no_improvement	nested spline calibration | 131s | 35f
+2026-03-10 14:22:21	exp23_temporal_weights	0.164709	no_improvement	temporal weights (recent seasons weighted more) | 107s | 35f
+2026-03-10 14:24:31	exp24_logistic	0.166605	no_improvement	logistic objective for direct probability | 130s | 35f
+2026-03-10 14:26:39	exp25_isotonic	0.162780	improved	isotonic regression calibration | 128s | 35f
+2026-03-10 14:34:41	exp26_lower_eta	0.164531	no_improvement	lower learning rate, more rounds | 482s | 35f
+2026-03-10 14:35:25	exp27_higher_eta	0.164655	no_improvement	higher learning rate, fewer rounds | 44s | 35f
+2026-03-10 14:36:38	exp28_more_trees	0.164909	no_improvement	more parallel trees | 73s | 35f
+2026-03-10 14:39:25	exp29_soft_reg	0.164583	no_improvement	soft L1+L2 regularization | 167s | 35f
+2026-03-10 14:41:29	exp30_combine_temporal	0.164919	no_improvement	combine SoS + temporal weighting | 124s | 38f
