@@ -10,3 +10,13 @@ timestamp	experiment	brier	status	notes
 2026-03-10 13:43:16	exp08_deeper_faster	0.168191	no_improvement	deeper model, higher LR, all features | 272s | 118f
 2026-03-10 13:52:02	exp09_regularized	0.167169	no_improvement	regularized deeper model with all features | 525s | 118f
 2026-03-10 13:55:04	exp10_conservative	0.165930	no_improvement	very conservative model to reduce overfitting | 182s | 29f
+2026-03-10 14:02:03	exp11_massey_agg	0.164806	no_improvement	add aggregate Massey rankings | 71s | 40f
+2026-03-10 14:03:08	exp12_massey_individual	0.167594	no_improvement	add POM, SAG, MOR rankings | 65s | 43f
+2026-03-10 14:04:01	exp13_massey_combo	0.167868	no_improvement	aggregate + POM + SAG | 53s | 46f
+2026-03-10 14:04:48	exp14_margin_elo	0.165013	no_improvement	add margin-based Elo | 47s | 37f
+2026-03-10 14:05:37	exp15_sos	0.164595	improved	add strength of schedule | 49s | 37f
+2026-03-10 14:06:32	exp16_comprehensive	0.165125	no_improvement	Massey + margin Elo + SoS | 54s | 43f
+2026-03-10 14:07:30	exp17_all_new	0.168537	no_improvement	all new features combined | 58s | 56f
+2026-03-10 14:08:46	exp18_massey_diff_only	0.164583	improved	just add aggregate rank diff | 77s | 35f
+2026-03-10 14:09:34	exp19_massey_margin_diff	0.164836	no_improvement	rank diff + margin elo diff | 48s | 36f
+2026-03-10 14:11:11	exp20_rank_instead_seed	0.165565	no_improvement	replace seeds with Massey ranks | 97s | 34f
