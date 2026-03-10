@@ -44,8 +44,8 @@ Keep in mind the data needed to produce a 2026 submission isn't fully available 
 - External features use prefixes to avoid collisions (e.g., `bt_` for Barttorvik)
 - Random 50% flip of matchup direction to remove W/L ordering bias
 - All models trained with temporal weights (recent seasons weighted more)
-- Evaluation metric: Brier score (lower is better), target < 0.20 for competitive submission
-
+- Evaluation metric: Brier score (lower is better)
+- 
 Feel free to use whatever repo format you want to make progress, but once you find your niche, stick to that format so that committing and tracking and reverting becomes simple. 
 
 LOOP FOREVER:
@@ -54,7 +54,7 @@ LOOP FOREVER:
     Come up with ideas to get the brier score in validation as low as possible
       - new model architecture
       - new data features 
-      - new data sources (online scrape)
+      - new data sources (any free data source online / free scrape)
       - performing research
     Ensure the data is not leaking and well formatted 
     REPEAT

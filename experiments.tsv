@@ -40,3 +40,13 @@ timestamp	experiment	brier	status	notes
 2026-03-10 15:20:21	exp36_lgbm_isotonic	0.163797	no_improvement	LightGBM + isotonic | 255s | 35f
 2026-03-10 15:24:59	exp37_lgbm_spline	0.165364	no_improvement	LightGBM + spline | 278s | 35f
 2026-03-10 15:27:41	exp38_ensemble	0.162896	no_improvement	XGB+LGB ensemble | 162s | 35f
+2026-03-10 15:42:57	exp41_very_low_eta	0.162954	no_improvement	very low eta 0.003, 2000 rounds | 598s | 35f
+2026-03-10 15:46:46	exp42_eta_007	0.163054	no_improvement	eta 0.007, 1000 rounds | 229s | 35f
+2026-03-10 16:14:53	exp43_multi_seed_5	0.162861	no_improvement	5-seed averaging + isotonic | 1687s | 35f
+2026-03-10 16:28:22	exp44_multi_seed_3	0.162867	no_improvement	3-seed averaging + isotonic | 810s | 35f
+2026-03-10 16:32:46	exp45_platt	0.164592	no_improvement	Platt scaling with best params | 264s | 35f
+2026-03-10 16:35:59	exp46_nested_low_eta	0.165138	no_improvement	nested isotonic + low eta | 193s | 35f
+2026-03-10 16:37:54	exp47_high_subsample	0.163014	no_improvement	higher subsample 0.8 + isotonic | 115s | 35f
+2026-03-10 16:40:54	exp48_more_trees	0.163420	no_improvement	3 parallel trees + isotonic | 180s | 35f
+2026-03-10 16:44:07	exp49_minimal	0.165175	no_improvement	minimal diff features only | 193s | 7f
+2026-03-10 16:45:32	exp50_shallow	0.162947	no_improvement	shallow trees depth=3 + isotonic | 85s | 35f
