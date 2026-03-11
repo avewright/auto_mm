@@ -1,0 +1,22 @@
+# Core ML
+numpy>=1.24
+pandas>=2.0
+scikit-learn>=1.3
+scipy>=1.11
+xgboost>=2.0
+lightgbm>=4.0
+
+# Optional but useful
+catboost>=1.2
+matplotlib>=3.7
+seaborn>=0.12
+
+# For fetching external data
+requests>=2.31
+beautifulsoup4>=4.12
+
+# Kaggle CLI (for submitting)
+kaggle>=1.6
+
+# Environment
+python-dotenv>=1.0

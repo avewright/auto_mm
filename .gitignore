@@ -1,0 +1,38 @@
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Environment / credentials
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# ML artifacts
+catboost_info/
+*.cbm
+*.xgb
+*.pkl
+*.joblib
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Notebook (keep the final solution notebook, ignore checkpoints)
+final-solution-ncaa-2025.ipynb

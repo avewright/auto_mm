@@ -1,0 +1,84 @@
+# Auto March Madness
+
+Autonomous ML research agent for [March Machine Learning Mania 2026](https://www.kaggle.com/competitions/march-machine-learning-mania-2026).
+
+Inspired by [karpathy/autoresearch](https://github.com/karpathy/autoresearch) — designed to be picked up by any AI coding agent and run autonomously.
+
+## How It Works
+
+1. **An AI agent reads `PROMPT.md`** — the system prompt describing the task, data, constraints, and experiment protocol.
+2. **The agent runs experiments** via `run.py` or by writing custom scripts that import `pipeline.py`.
+3. **Results are logged** to `experiments.tsv` and improvements are git-committed.
+4. **The agent loops forever**, trying new ideas until interrupted.
+
+## Setup
+
+```bash
+# Clone and enter
+git clone <repo-url> && cd auto_mm
+
+# Create venv and install deps
+python -m venv .venv
+.venv\Scripts\activate  # Windows
+# source .venv/bin/activate  # Linux/Mac
+pip install -r requirements.txt
+
+# Add credentials (optional, for Kaggle submission)
+cp .env.example .env
+# Edit .env with your KAGGLE_USERNAME, KAGGLE_KEY, etc.
+
+# Download competition data
+kaggle competitions download -c march-machine-learning-mania-2026 -p data/
+# Or manually place CSVs in data/
+```
+
+## Running
+
+```bash
+# Check current state
+python run.py --status
+
+# Run the baseline (2025 winning solution)
+python run.py --baseline
+
+# Run a custom experiment
+python run.py --name exp_test --desc "test isotonic" --calibration isotonic
+
+# Or write your own script
+python my_experiment.py
+```
+
+## For AI Agents
+
+Point your agent at `PROMPT.md` as the system prompt. It contains:
+- Complete task description and constraints
+- Data integrity rules (no leakage!)
+- How to use the pipeline
+- What's been tried and what works
+- The autonomous loop protocol
+- Research directions to explore
+
+### Agent-Specific Setup
+
+**Claude Code / Copilot Workspace**: The `.github/instructions/auto_mm.instructions.md` file auto-loads in VS Code and GitHub Copilot Chat.
+
+**Other agents**: Load `PROMPT.md` as the system prompt, or paste it into the agent's context.
+
+## Project Structure
+
+```
+PROMPT.md               ← System prompt for AI agents
+run.py                  ← CLI entry point for experiments
+pipeline.py             ← Shared feature engineering & evaluation
+baseline.py             ← Original 2025 winning solution (reference)
+experiments.tsv         ← Log of all experiments (append-only)
+requirements.txt        ← Python dependencies
+data/                   ← Kaggle competition CSVs
+rules/                  ← Competition rules & docs
+.env                    ← Credentials (gitignored)
+.github/instructions/   ← IDE-specific agent instructions
+```
+
+## Current Best
+
+Check `experiments.tsv` or run `python run.py --status` for the latest.

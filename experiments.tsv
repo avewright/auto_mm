@@ -83,3 +83,16 @@ timestamp	experiment	brier	status	notes	brier_score
 2026-03-10 19:58:58	exp78_target_clip	0.165465	no_improvement	target clip [-25,25] n=0.165465 s=0.164961 | 118s | 35f
 2026-03-10 20:01:23	exp79_interactions	0.164755	improved	interaction feats n=0.164755 s=0.164518 | 145s | 40f
 2026-03-10 20:08:47	exp80_triple_ensemble	0.165218	no_improvement	XGB+CB+RF w=(np.float64(0.9000000000000001), np.float64(0.1), 0) n=0.165218 s=0.164519 | 445s
+2026-03-10 20:28:34	exp81_interactions_v2	0.165603	no_improvement	extended interactions n=0.165603 s=0.164734 | 153s | 46f
+2026-03-10 20:31:50	exp82_diff_interactions	0.166240	no_improvement	diff interactions n=0.166240 s=0.164779 | 196s | 40f
+2026-03-10 20:35:19	exp83_interact_temporal	0.166246	no_improvement	interact+temporal n=0.166246 s=0.164725 | 209s | 40f
+2026-03-10 20:38:21	exp84_interact_clip	0.165688	no_improvement	interact+clip25 n=0.165688 s=0.164992 | 182s | 40f
+2026-03-10 20:41:03	exp85_interact_augment	0.165529	no_improvement	interact+augment n=0.165529 s=0.164612 | 163s | 40f
+2026-03-10 20:54:15	exp86_elo_kfactor	0.164023	improved	Elo K=150 best=0.164023 | 791s | 40f
+2026-03-11 09:17:39	exp87_elo_chess	0.164424	improved	chess Elo 1500/600 n=0.164424 s=0.163628 | 128s | 40f
+2026-03-11 09:19:27	exp88_per_season	0.164755	no_improvement	per-season analysis, worst=2006:0.1938 | 108s | 40f
+2026-03-11 09:19:27	exp89_quantile	1.000000	crash	[09:19:27] C:\actions-runner\_work\xgboost\xgboost\src\gbm\gbtree.cc:187: Check failed: model_.param.num_parallel_tree == 1 (2 vs. 1) : Boosting random forest is not supported for current objective.
+2026-03-11 09:23:53	exp90_interact_low_eta	0.165297	no_improvement	interact+eta0.003+2000r n=0.165297 s=0.164637 | 266s | 40f
+2026-03-11 09:31:15	exp91_k150_interact	0.165016	no_improvement	K=150+interact n=0.165016 s=0.164532 | 173s | 40f
+2026-03-11 09:36:26	exp92_possession	0.165098	no_improvement	possession eff n=0.165098 s=0.164921 | 311s | 52f
+2026-03-11 09:42:00	exp93_variance	0.165652	no_improvement	variance feats n=0.165652 s=0.164889 | 333s | 46f
