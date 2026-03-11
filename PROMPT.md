@@ -55,7 +55,7 @@ merge data from free college basketball sources. Fetched data lands in `data/ext
 and is **automatically merged** by `pipeline.build_features()` on subsequent runs.
 
 ```bash
-# Fetch everything from all free sources (Barttorvik, Sports Ref, Warren Nolan, NET)
+# Fetch everything from all free sources
 python fetch_data.py --source all
 
 # Fetch a single source / single season
@@ -71,16 +71,28 @@ python fetch_data.py --resolve "Duke"
 **Using in experiments:**
 ```python
 from fetch_data import (
+    # Pre-built fetchers (return DataFrames with Season, TeamName, TeamID, features)
     fetch_barttorvik_ratings,     # T-Rank, AdjO, AdjD, tempo, luck, WAB
+    fetch_barttorvik_game_logs,   # Per-game: eFG%, TOV%, ORB%, FTR, possessions
     fetch_sports_reference_stats, # Pace, ORtg, DRtg, SRS, SOS
     fetch_warrennolan_rpi,        # RPI, SOS rank
     fetch_net_rankings,           # NCAA NET rank (2019+)
     fetch_evanmiya_ratings,       # BPR, adjusted ratings
+    fetch_espn_scoreboard,        # Scores, game metadata via ESPN JSON API
+    fetch_espn_team_stats,        # Team season stats from ESPN
+    fetch_ncaa_api_standings,     # Standings from ncaa.com (via henrygd/ncaa-api)
     fetch_odds_api,               # Vegas lines (needs ODDS_API_KEY in .env)
+    
+    # CBBpy wrappers (pip install cbbpy — ESPN play-by-play + boxscores)
+    fetch_cbbpy_season,           # Full season of game data via CBBpy
+    fetch_cbbpy_boxscores,        # Boxscores for a team/season
+    
+    # Low-level utilities
     scrape_table,                 # Generic HTML table scraper for new sources
     merge_external_feature,       # Merge any external df into tourney_data
     resolve_team_id,              # Map team name → Kaggle TeamID
     load_external,                # Load cached CSV (no network)
+    cached_get,                   # HTTP GET with disk cache + rate limiting
 )
 
 # Example: add Barttorvik features to an experiment
@@ -90,19 +102,62 @@ tourney_data = merge_external_feature(tourney_data, bt,
     source_name="barttorvik")
 ```
 
-**Available free sources (no API key):**
-| Source | URL | Features | Seasons |
-|--------|-----|----------|---------|
-| Barttorvik | barttorvik.com | AdjO, AdjD, BARTHAG, tempo, WAB, luck | 2008+ |
-| Sports Reference | sports-reference.com/cbb | Pace, ORtg, DRtg, SRS, SOS | 2000+ |
-| Warren Nolan | warrennolan.com | RPI, SOS rank | 2003+ |
-| NET Rankings | warrennolan.com | NET rank (NCAA official) | 2019+ |
-| Evan Miya | evanmiya.com | BPR, adjusted ratings | recent |
+#### Source Catalog
 
-**API key sources (add key to .env):**
-| Source | Env Var | Free Tier |
-|--------|---------|-----------|
-| The Odds API | `ODDS_API_KEY` | 500 req/month — Vegas lines/spreads |
+Agents: use this table to decide which sources to pull for feature experiments.
+Everything listed is free. All fetchers handle caching and TeamID resolution.
+
+**Python Libraries (pip-installed, return DataFrames directly):**
+
+| Source | Install | Features | Coverage | Notes |
+|--------|---------|----------|----------|-------|
+| **CBBpy** | `pip install cbbpy` | PBP, boxscores, schedules, game metadata | All D1 M+W | Wraps ESPN; no auth. `fetch_cbbpy_season()` / `fetch_cbbpy_boxscores()` |
+| **kenpompy** | `pip install kenpompy` | Efficiency, tempo, four factors, FanMatch | M only, 1997+ | Requires KenPom subscription (~$20/yr) |
+
+**Direct Data URLs (no scraping needed — preferred for bulk):**
+
+| Source | URL Pattern | Features | Seasons |
+|--------|-------------|----------|---------|
+| **Barttorvik CSV** | `barttorvik.com/{YYYY}_team_results.csv` | Four factors, AdjO, AdjD, BARTHAG, tempo, opponent-adjusted stats | 2008+ |
+| **Barttorvik JSON** | `barttorvik.com/{YYYY}_team_results.json` | Same as CSV | 2008+ |
+| **Barttorvik game logs** | `barttorvik.com/getgames.php?year={YYYY}&team={NAME}` | Per-game eFG%, TOV%, ORB%, FTR, possessions | 2008+ |
+| **NCAA API** | `github.com/henrygd/ncaa-api` | Standings, scores, stats by conference/division | Current | No key; HTTP GET returns JSON |
+
+**Scrapable Sites (requests + pandas/BeautifulSoup):**
+
+| Source | URL | Features | Rate Limit | Notes |
+|--------|-----|----------|------------|-------|
+| **Sports Reference** | `sports-reference.com/cbb` | Box scores, per-100 poss, ORtg, DRtg, eFG%, TOV%, ORB%, FT rate | Strict — add 3s delays | `pd.read_html()` works; historical back to 1949 |
+| **ESPN JSON** | `site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/...` | Scores, PBP, rosters | Lenient | No key; clean JSON. CBBpy wraps these. |
+| **Warren Nolan** | `warrennolan.com` | RPI, SOS, NET rankings | Moderate | Good for NET (2019+) |
+
+**API Key Sources (add to .env):**
+
+| Source | Env Var | Free Tier | Features |
+|--------|---------|-----------|----------|
+| **The Odds API** | `ODDS_API_KEY` | 500 req/month | Vegas lines, spreads, totals |
+
+**KenPom vs Barttorvik:** Both compute adjusted efficiency via regression on margin, controlling
+for opponent strength and location. Barttorvik is fully free and more granular at the player level.
+KenPom has better historical continuity (1997+) and is the reference standard. For bulk historical
+pulls, Barttorvik's direct CSV/JSON endpoints are more convenient than scraping KenPom.
+
+#### Feature Ideas from External Data
+
+Agents should consider these concrete features when building experiments:
+
+| Feature Group | Source | Columns to Try | Why It Might Help |
+|---------------|--------|----------------|-------------------|
+| Adjusted efficiency | Barttorvik | `adj_o`, `adj_d`, `diff_adj_o`, `diff_adj_d` | Controls for opponent strength; better than raw box scores |
+| Win probability | Barttorvik | `barthag`, `diff_barthag` | Pre-computed estimate of team strength |
+| Tempo | Barttorvik | `adj_tempo`, `diff_adj_tempo` | Pace mismatches may predict upsets |
+| Wins above bubble | Barttorvik | `wab`, `diff_wab` | Quality-wins metric; captures résumé strength |
+| Four factors | Barttorvik/SR | `efg`, `tov_rate`, `orb_rate`, `ft_rate` (per team) | Granular efficiency decomposition |
+| SRS | Sports Ref | `sr_srs`, `diff_sr_srs` | Simple Rating System: margin + SOS in one number |
+| NET rank | Warren Nolan | `net_rank`, `diff_net_rank` | NCAA's own selection metric (2019+) |
+| RPI | Warren Nolan | `wn_rpi`, `diff_wn_rpi` | Legacy selection metric; less predictive but adds signal |
+| PBP-derived | CBBpy | Custom aggregations from play-by-play | Late-game clutch %, run frequency, etc. |
+| Vegas spreads | Odds API | `spread`, `over_under` | Market-implied team strength; very predictive |
 
 **How auto-merge works:** Once you've run `python fetch_data.py`, the CSVs in
 `data/external/` are detected by `pipeline.build_features()` automatically. Features

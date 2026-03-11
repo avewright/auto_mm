@@ -16,6 +16,12 @@ requests>=2.31
 beautifulsoup4>=4.12
 lxml>=4.9
 
+# Optional: CBBpy for ESPN play-by-play + boxscores
+# cbbpy>=2.0
+
+# Optional: KenPom data (requires $20/yr subscription)
+# kenpompy>=0.5
+
 # Kaggle CLI (for submitting)
 kaggle>=1.6
 

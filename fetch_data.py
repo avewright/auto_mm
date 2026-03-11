@@ -7,21 +7,58 @@ cached in data/external/ to avoid repeated requests.
 
 Usage:
     from fetch_data import (
-        # High-level: fetch & merge into pipeline
-        fetch_barttorvik_ratings,   # T-Rank, AdjO, AdjD, luck, SOS, etc.
-        fetch_kenpom_fanmatch,      # KenPom-style public data
-        fetch_team_rankings_net,    # NET rankings (NCAA official)
-        fetch_sports_reference,     # Sports Reference season stats
-        fetch_odds_api,             # Vegas lines / spreads (free API key)
-        
+        # Pre-built fetchers (return DataFrames with Season, TeamName, TeamID, features)
+        fetch_barttorvik_ratings,     # T-Rank AdjO, AdjD, BARTHAG, tempo, WAB
+        fetch_barttorvik_csv,         # Direct CSV — four factors, all stats (preferred)
+        fetch_barttorvik_game_logs,   # Per-game: eFG%, TOV%, ORB%, FTR, poss
+        fetch_sports_reference_stats, # Pace, ORtg, DRtg, SRS, SOS
+        fetch_warrennolan_rpi,        # RPI, SOS rank
+        fetch_net_rankings,           # NCAA NET rank (2019+)
+        fetch_evanmiya_ratings,       # BPR, adjusted ratings
+        fetch_espn_scoreboard,        # Scores, game metadata (JSON API, no auth)
+        fetch_espn_team_stats,        # Team season stats from ESPN
+        fetch_ncaa_api_standings,     # NCAA.com standings (henrygd/ncaa-api)
+        fetch_odds_api,               # Vegas lines (needs ODDS_API_KEY in .env)
+
+        # CBBpy wrappers (pip install cbbpy — ESPN PBP + boxscores)
+        fetch_cbbpy_season,           # Full season of game data
+        fetch_cbbpy_boxscores,        # Boxscores for a team/season
+
         # Low-level utilities
-        cached_get,                 # HTTP GET with disk cache + rate limiting
-        resolve_team_id,            # Map external team name → Kaggle TeamID
-        merge_external_feature,     # Merge external df into tourney_data
-        list_cached_files,          # See what's already downloaded
-        clear_cache,                # Reset external data cache
-        EXTERNAL_DIR,               # Path to data/external/
+        cached_get,                   # HTTP GET with disk cache + rate limiting
+        resolve_team_id,              # Map external team name → Kaggle TeamID
+        merge_external_feature,       # Merge external df into tourney_data
+        scrape_table,                 # Generic HTML table scraper
+        list_cached_files,            # See what's already downloaded
+        clear_cache,                  # Reset external data cache
+        EXTERNAL_DIR,                 # Path to data/external/
     )
+
+Source catalog (all free unless noted):
+    ┌─────────────────────┬────────────────────────────────────────────────────────┐
+    │ Source              │ Access / Features                                      │
+    ├─────────────────────┼────────────────────────────────────────────────────────┤
+    │ Barttorvik (CSV)    │ Direct URL. AdjO, AdjD, BARTHAG, tempo, four factors, │
+    │                     │ WAB, opponent-adjusted stats. 2008+.                   │
+    │                     │ URL: barttorvik.com/{YYYY}_team_results.csv             │
+    │ Barttorvik (games)  │ Per-game eFG%, TOV%, ORB%, FTR, possessions.           │
+    │                     │ URL: barttorvik.com/getgames.php?year=Y&team=NAME      │
+    │ Sports Reference    │ Scrape. Pace, ORtg, DRtg, SRS, SOS. Historical 1949+. │
+    │                     │ Rate-limited (3s delay). pd.read_html() works.         │
+    │ ESPN JSON API       │ No auth. Scores, PBP, rosters. Clean JSON.             │
+    │                     │ Base: site.api.espn.com/.../mens-college-basketball/   │
+    │ CBBpy (library)     │ pip install cbbpy. PBP, boxscores, schedules. All D1.  │
+    │                     │ Wraps ESPN endpoints. No auth.                         │
+    │ NCAA API            │ No auth. Standings, scores, stats by conference.        │
+    │                     │ Proxy: github.com/henrygd/ncaa-api                     │
+    │ Warren Nolan        │ Scrape. RPI, SOS, NET rankings. 2003+.                 │
+    │ Evan Miya           │ API/scrape. BPR, adjusted O/D ratings. Recent seasons. │
+    │ KenPom (kenpompy)   │ pip install kenpompy. Efficiency, tempo, four factors.  │
+    │                     │ Requires $20/yr subscription.                          │
+    │ The Odds API        │ ODDS_API_KEY in .env. 500 free req/month.              │
+    │                     │ Vegas lines, spreads, totals.                          │
+    │ Kaggle MMLM         │ Static CSV. Already loaded by pipeline. Historical.    │
+    └─────────────────────┴────────────────────────────────────────────────────────┘
 
 Data integrity:
     - All external features are season-level and use only pre-tournament data
@@ -35,15 +72,6 @@ Adding a new data source:
     2. Use cached_get() for HTTP requests (handles caching + rate limiting)
     3. Use resolve_team_id() to map TeamName → Kaggle TeamID
     4. Use merge_external_feature() to attach to tourney_data
-
-Known free sources (no API key needed):
-    - barttorvik.com — T-Rank, adjusted efficiency, tempo, luck, SOS
-    - sports-reference.com/cbb — per-game and advanced stats
-    - warrennolan.com — RPI, SOS, NET proxies
-    - masseyratings.com — already in Kaggle data (MMasseyOrdinals.csv)
-
-Known sources requiring free API key:
-    - the-odds-api.com — Vegas lines + spreads (500 free requests/month)
 """
 import os
 import re
@@ -911,6 +939,423 @@ def fetch_kenpom_fanmatch(
 
 
 # ══════════════════════════════════════════════════════════════
+# SOURCE: BARTTORVIK DIRECT CSV (barttorvik.com — preferred for bulk)
+# ══════════════════════════════════════════════════════════════
+
+def fetch_barttorvik_csv(
+    season: int,
+    force_refresh: bool = False,
+) -> Optional[pd.DataFrame]:
+    """Fetch Barttorvik team stats via direct CSV URL (no scraping needed).
+    
+    This is the preferred method — Bart has explicitly encouraged programmatic
+    access to CSV/JSON endpoints over scraping.
+    
+    URL: http://barttorvik.com/{YYYY}_team_results.csv
+    
+    Returns DataFrame with: Season, TeamName, TeamID + all available stats
+    (four factors, AdjO, AdjD, BARTHAG, tempo, opponent-adjusted stats, etc.)
+    """
+    url = f"http://barttorvik.com/{season}_team_results.csv"
+    text = cached_get(url, max_age_hours=24 * 7, force_refresh=force_refresh)
+    if text is None:
+        return None
+
+    try:
+        from io import StringIO
+        df = pd.read_csv(StringIO(text))
+        if len(df) == 0:
+            return None
+
+        # Normalize column names
+        col_map = {}
+        for c in df.columns:
+            cl = c.strip().lower().replace(" ", "_")
+            if cl in ["team", "team_name"]:
+                col_map[c] = "TeamName"
+            elif cl in ["adjoe", "adj_oe", "adjo"]:
+                col_map[c] = "adj_o"
+            elif cl in ["adjde", "adj_de", "adjd"]:
+                col_map[c] = "adj_d"
+            elif cl in ["barthag"]:
+                col_map[c] = "barthag"
+            elif cl in ["adjt", "adj_t", "adj_tempo"]:
+                col_map[c] = "adj_tempo"
+            elif cl in ["wab"]:
+                col_map[c] = "wab"
+            elif cl in ["efg%", "efg_pct", "efg"]:
+                col_map[c] = "bt_efg"
+            elif cl in ["efgd%", "efgd_pct", "efgd", "opp_efg%"]:
+                col_map[c] = "bt_efg_d"
+            elif cl in ["tor", "tor%", "tov%", "to_rate"]:
+                col_map[c] = "bt_tov_rate"
+            elif cl in ["tord", "tord%", "opp_tov%", "opp_to_rate"]:
+                col_map[c] = "bt_tov_rate_d"
+            elif cl in ["orb", "orb%", "or%"]:
+                col_map[c] = "bt_orb_rate"
+            elif cl in ["drb", "drb%", "dr%"]:
+                col_map[c] = "bt_drb_rate"
+            elif cl in ["ftr", "ft_rate"]:
+                col_map[c] = "bt_ftr"
+            elif cl in ["ftrd", "opp_ftr", "opp_ft_rate"]:
+                col_map[c] = "bt_ftr_d"
+            elif cl in ["rk", "rank", "rk."]:
+                col_map[c] = "bt_rank"
+
+        df = df.rename(columns=col_map)
+        df["Season"] = season
+
+        if "TeamName" in df.columns:
+            df["TeamName"] = df["TeamName"].apply(
+                lambda x: re.sub(r"\s*\d+$", "", str(x).strip()) if pd.notna(x) else x
+            )
+            name_map = build_name_map(list(df["TeamName"].dropna().unique()))
+            df["TeamID"] = df["TeamName"].map(name_map)
+
+        return df
+
+    except Exception as e:
+        print(f"  ERROR parsing Barttorvik CSV for {season}: {e}", flush=True)
+        return None
+
+
+def fetch_barttorvik_game_logs(
+    season: int,
+    team_name: str,
+    force_refresh: bool = False,
+) -> Optional[pd.DataFrame]:
+    """Fetch per-game stats from Barttorvik for a specific team.
+    
+    URL: http://barttorvik.com/getgames.php?year={YYYY}&team={TEAM}
+    
+    Returns DataFrame with per-game: eFG%, TOV%, ORB%, FTR, possessions, etc.
+    Useful for momentum features (late-season trends, streaks).
+    """
+    url = "http://barttorvik.com/getgames.php"
+    params = {"year": season, "team": team_name}
+
+    text = cached_get(url, params=params, max_age_hours=24 * 7, force_refresh=force_refresh)
+    if text is None:
+        return None
+
+    try:
+        from io import StringIO
+        df = pd.read_csv(StringIO(text))
+        if len(df) == 0:
+            return None
+        df["Season"] = season
+        df["TeamName"] = team_name
+        return df
+
+    except Exception:
+        # Might be JSON or HTML
+        try:
+            data = json.loads(text)
+            df = pd.DataFrame(data)
+            df["Season"] = season
+            df["TeamName"] = team_name
+            return df
+        except Exception as e:
+            print(f"  ERROR parsing Barttorvik game logs for {team_name} {season}: {e}", flush=True)
+            return None
+
+
+# ══════════════════════════════════════════════════════════════
+# SOURCE: ESPN JSON API (undocumented, no auth)
+# ══════════════════════════════════════════════════════════════
+
+def fetch_espn_scoreboard(
+    date: Optional[str] = None,
+    group: str = "50",
+    force_refresh: bool = False,
+) -> Optional[pd.DataFrame]:
+    """Fetch college basketball scoreboard from ESPN's JSON API.
+    
+    Args:
+        date: date string YYYYMMDD (default: today)
+        group: "50" = men's D1, "51" = women's D1
+        force_refresh: bypass cache
+        
+    Returns DataFrame with: game_id, home_team, away_team, home_score, away_score,
+                            date, status, venue
+    """
+    if date is None:
+        date = datetime.datetime.now().strftime("%Y%m%d")
+
+    sport = "mens-college-basketball" if group == "50" else "womens-college-basketball"
+    url = f"https://site.api.espn.com/apis/site/v2/sports/basketball/{sport}/scoreboard"
+    params = {"dates": date, "groups": group, "limit": 200}
+
+    data = cached_get_json(url, params=params, max_age_hours=6, force_refresh=force_refresh)
+    if data is None:
+        return None
+
+    try:
+        rows = []
+        for event in data.get("events", []):
+            game_id = event.get("id")
+            competition = event.get("competitions", [{}])[0]
+            competitors = competition.get("competitors", [])
+
+            home = away = {}
+            for c in competitors:
+                if c.get("homeAway") == "home":
+                    home = c
+                else:
+                    away = c
+
+            rows.append({
+                "game_id": game_id,
+                "date": date,
+                "home_team": home.get("team", {}).get("displayName", ""),
+                "away_team": away.get("team", {}).get("displayName", ""),
+                "home_score": pd.to_numeric(home.get("score"), errors="coerce"),
+                "away_score": pd.to_numeric(away.get("score"), errors="coerce"),
+                "home_id": home.get("team", {}).get("id"),
+                "away_id": away.get("team", {}).get("id"),
+                "venue": competition.get("venue", {}).get("fullName", ""),
+                "status": event.get("status", {}).get("type", {}).get("description", ""),
+            })
+
+        return pd.DataFrame(rows) if rows else None
+
+    except Exception as e:
+        print(f"  ERROR parsing ESPN scoreboard: {e}", flush=True)
+        return None
+
+
+def fetch_espn_team_stats(
+    season: int,
+    team_espn_id: Optional[str] = None,
+    gender: str = "mens",
+    force_refresh: bool = False,
+) -> Optional[pd.DataFrame]:
+    """Fetch team season stats from ESPN's JSON API.
+    
+    If team_espn_id is given, fetch that team's stats; otherwise fetch
+    the overall season summary (rankings/standings).
+    
+    Args:
+        season: season year (e.g. 2025)
+        team_espn_id: ESPN team ID (optional)
+        gender: "mens" or "womens"
+        force_refresh: bypass cache
+    """
+    sport = f"{gender}-college-basketball"
+
+    if team_espn_id:
+        url = f"https://site.api.espn.com/apis/site/v2/sports/basketball/{sport}/teams/{team_espn_id}/statistics"
+        params = {"season": season}
+    else:
+        url = f"https://site.api.espn.com/apis/site/v2/sports/basketball/{sport}/standings"
+        params = {"season": season, "group": "50" if gender == "mens" else "51"}
+
+    data = cached_get_json(url, params=params, max_age_hours=24 * 7, force_refresh=force_refresh)
+    if data is None:
+        return None
+
+    try:
+        if team_espn_id:
+            # Parse team stats
+            stats = {}
+            for split in data.get("splits", {}).get("categories", []):
+                for stat in split.get("stats", []):
+                    stats[stat["name"]] = stat.get("value")
+            if stats:
+                df = pd.DataFrame([stats])
+                df["Season"] = season
+                df["espn_id"] = team_espn_id
+                return df
+        else:
+            # Parse standings
+            rows = []
+            for entry in data.get("children", []):
+                for standing in entry.get("standings", {}).get("entries", []):
+                    team = standing.get("team", {})
+                    row = {
+                        "TeamName": team.get("displayName", ""),
+                        "espn_id": team.get("id"),
+                        "Season": season,
+                    }
+                    for stat in standing.get("stats", []):
+                        row[stat["name"]] = stat.get("value")
+                    rows.append(row)
+            if rows:
+                df = pd.DataFrame(rows)
+                name_map = build_name_map(list(df["TeamName"].dropna().unique()))
+                df["TeamID"] = df["TeamName"].map(name_map)
+                return df
+
+        return None
+
+    except Exception as e:
+        print(f"  ERROR parsing ESPN team stats: {e}", flush=True)
+        return None
+
+
+# ══════════════════════════════════════════════════════════════
+# SOURCE: NCAA API (via henrygd/ncaa-api wrapper)
+# ══════════════════════════════════════════════════════════════
+
+def fetch_ncaa_api_standings(
+    season: int,
+    division: str = "d1",
+    sport: str = "MBB",
+    force_refresh: bool = False,
+) -> Optional[pd.DataFrame]:
+    """Fetch standings/stats from NCAA.com via the ncaa-api proxy.
+    
+    Wraps the henrygd/ncaa-api endpoints into structured data.
+    No API key required.
+    
+    Args:
+        season: season year
+        division: "d1", "d2", "d3"
+        sport: "MBB" (men's basketball) or "WBB" (women's basketball)
+        force_refresh: bypass cache
+    """
+    # The ncaa-api proxy base URL
+    url = f"https://ncaa-api.henrygd.me/{sport}/standings"
+    params = {"year": season, "division": division}
+
+    data = cached_get_json(url, params=params, max_age_hours=24 * 7, force_refresh=force_refresh)
+    if data is None:
+        # Try alternate endpoint structure
+        url = f"https://ncaa-api.henrygd.me/stats/{sport}/{season}/{division}"
+        data = cached_get_json(url, max_age_hours=24 * 7, force_refresh=force_refresh)
+
+    if data is None:
+        return None
+
+    try:
+        if isinstance(data, list):
+            df = pd.DataFrame(data)
+        elif isinstance(data, dict):
+            # Might have nested structure
+            if "standings" in data:
+                df = pd.DataFrame(data["standings"])
+            elif "teams" in data:
+                df = pd.DataFrame(data["teams"])
+            else:
+                df = pd.DataFrame([data])
+        else:
+            return None
+
+        df["Season"] = season
+
+        # Try to resolve team names
+        for col in ["team", "Team", "school", "School", "teamName"]:
+            if col in df.columns:
+                df = df.rename(columns={col: "TeamName"})
+                break
+
+        if "TeamName" in df.columns:
+            name_map = build_name_map(list(df["TeamName"].dropna().unique()))
+            df["TeamID"] = df["TeamName"].map(name_map)
+
+        return df
+
+    except Exception as e:
+        print(f"  ERROR parsing NCAA API: {e}", flush=True)
+        return None
+
+
+# ══════════════════════════════════════════════════════════════
+# SOURCE: CBBpy (pip install cbbpy — ESPN wrapper library)
+# ══════════════════════════════════════════════════════════════
+
+def _check_cbbpy():
+    """Check if cbbpy is installed."""
+    try:
+        import cbbpy  # noqa: F401
+        return True
+    except ImportError:
+        print("  cbbpy not installed. Run: pip install cbbpy", flush=True)
+        return False
+
+
+def fetch_cbbpy_season(
+    season: int,
+    force_refresh: bool = False,
+) -> Optional[pd.DataFrame]:
+    """Fetch all games for a season using CBBpy (wraps ESPN).
+    
+    CBBpy provides play-by-play, boxscores, game metadata, and schedules
+    for all D1 men's and women's games. No auth required.
+    
+    Args:
+        season: season year (e.g. 2025)
+        force_refresh: if True, re-fetch even if CSV cached
+        
+    Returns DataFrame with game-level data (scores, teams, dates, etc.)
+    
+    Install: pip install cbbpy
+    """
+    # Check cache first
+    cache_path = EXTERNAL_DIR / f"cbbpy_season_{season}.csv"
+    if not force_refresh and cache_path.exists():
+        return pd.read_csv(cache_path)
+
+    if not _check_cbbpy():
+        return None
+
+    try:
+        from cbbpy.mens_scraper import get_games_season
+        print(f"  Fetching CBBpy season {season} (this may take a while)...", flush=True)
+        game_info, box_scores, pbp = get_games_season(season)
+
+        if game_info is not None and len(game_info) > 0:
+            game_info["Season"] = season
+            game_info.to_csv(cache_path, index=False)
+            print(f"  Saved {cache_path} ({len(game_info)} games)", flush=True)
+            return game_info
+
+        return None
+
+    except Exception as e:
+        print(f"  ERROR fetching CBBpy season {season}: {e}", flush=True)
+        return None
+
+
+def fetch_cbbpy_boxscores(
+    season: int,
+    team_name: str,
+    force_refresh: bool = False,
+) -> Optional[pd.DataFrame]:
+    """Fetch boxscores for a specific team/season using CBBpy.
+    
+    Returns DataFrame with per-game boxscore data.
+    Useful for building team-season aggregates or momentum/streak features.
+    
+    Install: pip install cbbpy
+    """
+    cache_path = EXTERNAL_DIR / f"cbbpy_box_{season}_{re.sub(r'[^a-zA-Z0-9]', '_', team_name)}.csv"
+    if not force_refresh and cache_path.exists():
+        return pd.read_csv(cache_path)
+
+    if not _check_cbbpy():
+        return None
+
+    try:
+        from cbbpy.mens_scraper import get_games_team
+        print(f"  Fetching CBBpy boxscores for {team_name} {season}...", flush=True)
+        game_info, box_scores, pbp = get_games_team(team_name, season)
+
+        if box_scores is not None and len(box_scores) > 0:
+            box_scores["Season"] = season
+            box_scores["TeamName"] = team_name
+            box_scores.to_csv(cache_path, index=False)
+            print(f"  Saved {cache_path}", flush=True)
+            return box_scores
+
+        return None
+
+    except Exception as e:
+        print(f"  ERROR fetching CBBpy boxscores for {team_name}: {e}", flush=True)
+        return None
+
+
+# ══════════════════════════════════════════════════════════════
 # SOURCE: CUSTOM SCRAPING HELPER
 # ══════════════════════════════════════════════════════════════
 
@@ -1046,17 +1491,40 @@ def fetch_all_external(
     Returns:
         Dict mapping source_name → DataFrame
     """
+    all_sources = [
+        "barttorvik", "barttorvik_csv", "sports_reference",
+        "warrennolan", "net", "espn", "ncaa_api", "cbbpy",
+    ]
     if sources is None:
-        sources = ["barttorvik", "sports_reference", "warrennolan", "net"]
+        # Default: fast, reliable sources (no heavy scraping or library deps)
+        sources = ["barttorvik_csv", "sports_reference", "warrennolan", "net"]
 
     results = {}
 
+    # ── Barttorvik (trank.php endpoint) ──
     if "barttorvik" in sources:
-        print("Fetching Barttorvik ratings...", flush=True)
+        print("Fetching Barttorvik ratings (trank.php)...", flush=True)
         bt = fetch_barttorvik_all_seasons(start_season, end_season, force_refresh)
         if bt is not None:
             results["barttorvik"] = bt
 
+    # ── Barttorvik (direct CSV — preferred) ──
+    if "barttorvik_csv" in sources:
+        print("Fetching Barttorvik direct CSV...", flush=True)
+        frames = []
+        for season in range(max(start_season, 2008), end_season + 1):
+            print(f"  Barttorvik CSV {season}...", flush=True)
+            df = fetch_barttorvik_csv(season, force_refresh)
+            if df is not None and len(df) > 0:
+                frames.append(df)
+            time.sleep(1)
+        if frames:
+            bt_csv = pd.concat(frames, ignore_index=True)
+            bt_csv.to_csv(EXTERNAL_DIR / "barttorvik_ratings.csv", index=False)
+            results["barttorvik_csv"] = bt_csv
+            print(f"  Saved barttorvik_ratings.csv ({len(bt_csv)} rows)", flush=True)
+
+    # ── Sports Reference ──
     if "sports_reference" in sources:
         print("Fetching Sports Reference stats...", flush=True)
         frames = []
@@ -1065,12 +1533,13 @@ def fetch_all_external(
             df = fetch_sports_reference_stats(season, force_refresh)
             if df is not None:
                 frames.append(df)
-            time.sleep(2)  # Sports Reference is strict on rate limiting
+            time.sleep(3)  # Sports Reference is strict on rate limiting
         if frames:
             sr = pd.concat(frames, ignore_index=True)
             sr.to_csv(EXTERNAL_DIR / "sports_reference.csv", index=False)
             results["sports_reference"] = sr
 
+    # ── Warren Nolan RPI ──
     if "warrennolan" in sources:
         print("Fetching Warren Nolan RPI...", flush=True)
         frames = []
@@ -1084,6 +1553,7 @@ def fetch_all_external(
             wn.to_csv(EXTERNAL_DIR / "warrennolan.csv", index=False)
             results["warrennolan"] = wn
 
+    # ── NET Rankings ──
     if "net" in sources:
         print("Fetching NET rankings...", flush=True)
         frames = []
@@ -1096,6 +1566,48 @@ def fetch_all_external(
             net = pd.concat(frames, ignore_index=True)
             net.to_csv(EXTERNAL_DIR / "net_rankings.csv", index=False)
             results["net"] = net
+
+    # ── ESPN standings ──
+    if "espn" in sources:
+        print("Fetching ESPN standings...", flush=True)
+        frames = []
+        for season in range(max(start_season, 2003), end_season + 1):
+            df = fetch_espn_team_stats(season, force_refresh=force_refresh)
+            if df is not None:
+                frames.append(df)
+            time.sleep(1)
+        if frames:
+            espn = pd.concat(frames, ignore_index=True)
+            espn.to_csv(EXTERNAL_DIR / "espn_standings.csv", index=False)
+            results["espn"] = espn
+
+    # ── NCAA API ──
+    if "ncaa_api" in sources:
+        print("Fetching NCAA API standings...", flush=True)
+        frames = []
+        for season in range(max(start_season, 2015), end_season + 1):
+            for sport in ["MBB", "WBB"]:
+                df = fetch_ncaa_api_standings(season, sport=sport, force_refresh=force_refresh)
+                if df is not None:
+                    frames.append(df)
+            time.sleep(1)
+        if frames:
+            ncaa = pd.concat(frames, ignore_index=True)
+            ncaa.to_csv(EXTERNAL_DIR / "ncaa_api.csv", index=False)
+            results["ncaa_api"] = ncaa
+
+    # ── CBBpy (requires pip install cbbpy) ──
+    if "cbbpy" in sources:
+        if _check_cbbpy():
+            print("Fetching CBBpy season data...", flush=True)
+            frames = []
+            for season in range(max(start_season, 2010), end_season + 1):
+                df = fetch_cbbpy_season(season, force_refresh)
+                if df is not None:
+                    frames.append(df)
+            if frames:
+                cbb = pd.concat(frames, ignore_index=True)
+                results["cbbpy"] = cbb
 
     print(f"\nFetched {len(results)} sources: {list(results.keys())}", flush=True)
     return results
@@ -1135,7 +1647,8 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="Fetch external college basketball data")
     parser.add_argument("--source", type=str, default="all",
-                        help="Source to fetch: barttorvik, sports_reference, warrennolan, net, all")
+                        help="Source to fetch: barttorvik, barttorvik_csv, sports_reference, "
+                             "warrennolan, net, espn, ncaa_api, cbbpy, all")
     parser.add_argument("--season", type=int, default=None,
                         help="Single season to fetch (default: all available)")
     parser.add_argument("--start", type=int, default=2008,
