@@ -36,3 +36,6 @@ catboost_info/
 
 # Notebook (keep the final solution notebook, ignore checkpoints)
 final-solution-ncaa-2025.ipynb
+
+# Large data files (>100MB, download from Kaggle)
+data/MMasseyOrdinals.csv
