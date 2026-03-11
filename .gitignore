@@ -41,3 +41,6 @@ final-solution-ncaa-2025.ipynb
 # See README.md for download instructions
 data/MMasseyOrdinals.csv
 
+# External data cache (fetched by fetch_data.py, re-fetchable)
+data/external/.cache/
+

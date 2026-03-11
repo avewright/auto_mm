@@ -19,11 +19,13 @@ git add -A && git commit -m "exp: <name> improved to <score>"
 PROMPT.md               ← YOU ARE HERE — the system prompt for the agent
 run.py                  ← Single entry point for running experiments
 pipeline.py             ← Shared feature engineering, LOSO eval, logging
+fetch_data.py           ← External data fetching (scraping, APIs, caching)
 baseline.py             ← Original 2025 winning solution (reference only)
 experiments.tsv         ← Log of all experiments (append-only)
 data/                   ← Kaggle competition data (CSV files)
+data/external/          ← Fetched external data (auto-merged by pipeline)
 rules/                  ← Competition rules (overview.md, rules.md, data.md)
-.env                    ← Kaggle & HuggingFace credentials
+.env                    ← Kaggle, HuggingFace, API key credentials
 .github/instructions/   ← IDE-specific agent instructions
 ```
 
@@ -45,6 +47,66 @@ If you don't have the Kaggle CLI, download manually from:
 https://www.kaggle.com/competitions/march-machine-learning-mania-2026/data
 
 The pipeline will still run without `MMasseyOrdinals.csv` — Massey features will simply be skipped.
+
+### External Data (`fetch_data.py`)
+
+The project includes a full external data fetching module that can scrape, cache, and
+merge data from free college basketball sources. Fetched data lands in `data/external/`
+and is **automatically merged** by `pipeline.build_features()` on subsequent runs.
+
+```bash
+# Fetch everything from all free sources (Barttorvik, Sports Ref, Warren Nolan, NET)
+python fetch_data.py --source all
+
+# Fetch a single source / single season
+python fetch_data.py --source barttorvik --season 2025
+
+# List cached data
+python fetch_data.py --list-cache
+
+# Resolve an external team name to Kaggle TeamID
+python fetch_data.py --resolve "Duke"
+```
+
+**Using in experiments:**
+```python
+from fetch_data import (
+    fetch_barttorvik_ratings,     # T-Rank, AdjO, AdjD, tempo, luck, WAB
+    fetch_sports_reference_stats, # Pace, ORtg, DRtg, SRS, SOS
+    fetch_warrennolan_rpi,        # RPI, SOS rank
+    fetch_net_rankings,           # NCAA NET rank (2019+)
+    fetch_evanmiya_ratings,       # BPR, adjusted ratings
+    fetch_odds_api,               # Vegas lines (needs ODDS_API_KEY in .env)
+    scrape_table,                 # Generic HTML table scraper for new sources
+    merge_external_feature,       # Merge any external df into tourney_data
+    resolve_team_id,              # Map team name → Kaggle TeamID
+    load_external,                # Load cached CSV (no network)
+)
+
+# Example: add Barttorvik features to an experiment
+bt = fetch_barttorvik_ratings(2025)
+tourney_data = merge_external_feature(tourney_data, bt,
+    feature_cols=["barthag", "adj_o", "adj_d", "adj_tempo"],
+    source_name="barttorvik")
+```
+
+**Available free sources (no API key):**
+| Source | URL | Features | Seasons |
+|--------|-----|----------|---------|
+| Barttorvik | barttorvik.com | AdjO, AdjD, BARTHAG, tempo, WAB, luck | 2008+ |
+| Sports Reference | sports-reference.com/cbb | Pace, ORtg, DRtg, SRS, SOS | 2000+ |
+| Warren Nolan | warrennolan.com | RPI, SOS rank | 2003+ |
+| NET Rankings | warrennolan.com | NET rank (NCAA official) | 2019+ |
+| Evan Miya | evanmiya.com | BPR, adjusted ratings | recent |
+
+**API key sources (add key to .env):**
+| Source | Env Var | Free Tier |
+|--------|---------|-----------|
+| The Odds API | `ODDS_API_KEY` | 500 req/month — Vegas lines/spreads |
+
+**How auto-merge works:** Once you've run `python fetch_data.py`, the CSVs in
+`data/external/` are detected by `pipeline.build_features()` automatically. Features
+appear as `T1_<feat>`, `T2_<feat>`, `diff_<feat>`. No code changes needed.
 
 ## The Task
 
@@ -164,7 +226,9 @@ Here's what has and hasn't worked. Use `experiments.tsv` for the full history.
 - Multi-seed averaging (marginal, very slow)
 
 ### Unexplored directions to try
-- **External data**: Barttorvik (barttorvik.com), KenPom-style features, Vegas lines
+- **External data**: Already wired up via `fetch_data.py` — try Barttorvik AdjO/AdjD, BARTHAG, Sports Reference SRS, NET rankings as features
+- **Scrape new sources**: Use `scrape_table()` to explore new sites, `merge_external_feature()` to integrate
+- **Vegas lines**: Add `ODDS_API_KEY` to `.env` and use `fetch_odds_api()` for spread-based features
 - **Neural approaches**: TabPFN, TabNet, deep ensembles
 - **Advanced Elo**: carry-over between seasons, margin-of-victory Elo, home/away
 - **Bayesian hyperparameter optimization** (Optuna)

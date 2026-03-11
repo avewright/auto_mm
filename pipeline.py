@@ -328,6 +328,72 @@ def add_interaction_features(tourney_data):
     return tourney_data
 
 
+def add_external_features(tourney_data, verbose=True):
+    """Auto-merge any previously fetched external data from data/external/.
+    
+    Looks for known CSV files in data/external/ and merges matching features.
+    Only adds features that aren't already present in tourney_data.
+    This is a no-op if no external data has been fetched yet.
+    """
+    ext_dir = os.path.join(DATA_DIR, "external")
+    if not os.path.isdir(ext_dir):
+        return tourney_data
+
+    # Known external source → feature column mappings
+    source_features = {
+        "barttorvik_ratings.csv": ["barthag", "adj_o", "adj_d", "adj_tempo", "wab"],
+        "sports_reference.csv": ["sr_pace", "sr_ortg", "sr_drtg", "sr_srs", "sr_sos"],
+        "warrennolan.csv": ["wn_rpi", "wn_rpi_rank", "wn_sos_rank"],
+        "net_rankings.csv": ["net_rank"],
+    }
+
+    for filename, feat_cols in source_features.items():
+        csv_path = os.path.join(ext_dir, filename)
+        if not os.path.exists(csv_path):
+            continue
+
+        # Skip if features already present
+        sample_col = f"T1_{feat_cols[0]}"
+        if sample_col in tourney_data.columns:
+            continue
+
+        try:
+            ext_df = pd.read_csv(csv_path)
+            if "TeamID" not in ext_df.columns or "Season" not in ext_df.columns:
+                continue
+
+            ext_df["TeamID"] = ext_df["TeamID"].astype(int)
+            avail = [c for c in feat_cols if c in ext_df.columns]
+            if not avail:
+                continue
+
+            for prefix in ["T1", "T2"]:
+                merge_df = ext_df[["Season", "TeamID"] + avail].copy()
+                rename_map = {"TeamID": f"{prefix}_TeamID"}
+                for col in avail:
+                    rename_map[col] = f"{prefix}_{col}"
+                merge_df = merge_df.rename(columns=rename_map)
+                # Drop duplicates to avoid merge blowup
+                merge_df = merge_df.drop_duplicates(subset=["Season", f"{prefix}_TeamID"])
+                tourney_data = pd.merge(
+                    tourney_data, merge_df,
+                    on=["Season", f"{prefix}_TeamID"], how="left"
+                )
+
+            for col in avail:
+                t1_col, t2_col = f"T1_{col}", f"T2_{col}"
+                if t1_col in tourney_data.columns and t2_col in tourney_data.columns:
+                    tourney_data[f"diff_{col}"] = tourney_data[t1_col] - tourney_data[t2_col]
+
+            if verbose:
+                print(f"    Merged {filename}: {avail}", flush=True)
+        except Exception as e:
+            if verbose:
+                print(f"    Could not merge {filename}: {e}", flush=True)
+
+    return tourney_data
+
+
 def build_features(regular_results, tourney_results, seeds, k_factor=100, verbose=True):
     """Build all features and return (tourney_data, regular_data).
     
@@ -373,6 +439,11 @@ def build_features(regular_results, tourney_results, seeds, k_factor=100, verbos
     if verbose:
         print("  Adding interaction features...", flush=True)
     tourney_data = add_interaction_features(tourney_data)
+
+    # External data (if previously fetched)
+    if verbose:
+        print("  Checking for external data...", flush=True)
+    tourney_data = add_external_features(tourney_data, verbose=verbose)
 
     return tourney_data, regular_data
 
