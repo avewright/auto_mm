@@ -27,6 +27,25 @@ rules/                  ← Competition rules (overview.md, rules.md, data.md)
 .github/instructions/   ← IDE-specific agent instructions
 ```
 
+### Data Setup
+
+Most data files ship with the repo. One large file (`MMasseyOrdinals.csv`, ~127MB) must be downloaded from Kaggle:
+
+```bash
+# Option 1: Download everything (recommended on fresh clone)
+kaggle competitions download -c march-machine-learning-mania-2026 -p data/
+unzip -o data/march-machine-learning-mania-2026.zip -d data/
+rm data/march-machine-learning-mania-2026.zip
+
+# Option 2: Just the missing file
+kaggle competitions download -c march-machine-learning-mania-2026 -f MMasseyOrdinals.csv -p data/
+```
+
+If you don't have the Kaggle CLI, download manually from:
+https://www.kaggle.com/competitions/march-machine-learning-mania-2026/data
+
+The pipeline will still run without `MMasseyOrdinals.csv` — Massey features will simply be skipped.
+
 ## The Task
 
 This is the [March Machine Learning Mania 2026](https://www.kaggle.com/competitions/march-machine-learning-mania-2026) Kaggle competition.

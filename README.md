@@ -15,7 +15,7 @@ Inspired by [karpathy/autoresearch](https://github.com/karpathy/autoresearch) â€
 
 ```bash
 # Clone and enter
-git clone <repo-url> && cd auto_mm
+git clone https://github.com/avewright/auto_mm.git && cd auto_mm
 
 # Create venv and install deps
 python -m venv .venv
@@ -23,13 +23,44 @@ python -m venv .venv
 # source .venv/bin/activate  # Linux/Mac
 pip install -r requirements.txt
 
-# Add credentials (optional, for Kaggle submission)
+# Add credentials (for Kaggle data download & submission)
 cp .env.example .env
-# Edit .env with your KAGGLE_USERNAME, KAGGLE_KEY, etc.
+# Edit .env with your KAGGLE_USERNAME and KAGGLE_KEY
+```
 
-# Download competition data
+### Data Setup
+
+Most competition data files are included in the repo under `data/`. However, one large file (`MMasseyOrdinals.csv`, ~127MB) exceeds GitHub's file size limit and must be downloaded separately.
+
+**Option A: Kaggle CLI (recommended)**
+```bash
+# Install Kaggle CLI if needed
+pip install kaggle
+
+# Set credentials (either via .env or ~/.kaggle/kaggle.json)
+export KAGGLE_USERNAME=your_username
+export KAGGLE_KEY=your_api_key
+
+# Download the full dataset (overwrites existing files with latest versions)
 kaggle competitions download -c march-machine-learning-mania-2026 -p data/
-# Or manually place CSVs in data/
+unzip -o data/march-machine-learning-mania-2026.zip -d data/
+rm data/march-machine-learning-mania-2026.zip
+```
+
+**Option B: Manual download**
+1. Go to https://www.kaggle.com/competitions/march-machine-learning-mania-2026/data
+2. Click "Download All"
+3. Unzip into the `data/` folder
+
+**Option C: Download only the missing file**
+```bash
+# If you only need MMasseyOrdinals.csv (the one file not in git):
+kaggle competitions download -c march-machine-learning-mania-2026 -f MMasseyOrdinals.csv -p data/
+```
+
+**Verify data is ready:**
+```bash
+python -c "import os; files = os.listdir('data'); print(f'{len(files)} files in data/'); assert 'MMasseyOrdinals.csv' in files, 'Missing MMasseyOrdinals.csv!'; print('All good!')"
 ```
 
 ## Running
