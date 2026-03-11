@@ -50,16 +50,36 @@ timestamp	experiment	brier	status	notes	brier_score
 2026-03-10 16:40:54	exp48_more_trees	0.16342	no_improvement	3 parallel trees + isotonic | 180s | 35f	
 2026-03-10 16:44:07	exp49_minimal	0.165175	no_improvement	minimal diff features only | 193s | 7f	
 2026-03-10T17:05:42.083141	exp50_shallow		no_improvement	shallow trees depth=3 + isotonic | 85s | 35f	0.162947
-2026-03-10 17:08:03	exp58_baseline_spline_low_eta	0.164531	improved	spline | baseline features + spline + low eta | 255s | 35f
-2026-03-10 17:11:22	exp59_baseline_nested_orig	0.165678	no_improvement	nested_isotonic | baseline features + nested iso + original params | 200s | 35f
-2026-03-10 17:11:23	exp60_coach_conf_nested	1.000000	crash	coach + conference, nested isotonic | 0s | need at least one array to concatenate
-2026-03-10 17:11:50	exp51_conf_nested	0.165650	no_improvement	nested_isotonic | conference features, nested isotonic | 324s | 38f
-2026-03-10 17:14:21	exp52_conf_spline	0.165166	no_improvement	spline | conference features, spline calibration | 152s | 38f
-2026-03-10 17:16:51	exp53_conf_tourney_nested	0.165252	no_improvement	nested_isotonic | conf tourney features, nested isotonic | 149s | 38f
-2026-03-10 17:18:54	exp54_coach_nested	0.165367	no_improvement	nested_isotonic | coach features, nested isotonic | 124s | 37f
-2026-03-10 17:20:40	exp55_all_new_nested	0.165157	no_improvement	nested_isotonic | all new features, nested isotonic | 106s | 39f
-2026-03-10 17:22:51	exp56_all_new_spline	0.164587	no_improvement	spline | all new features, spline calibration | 130s | 39f
-2026-03-10 17:25:00	exp57_conf_minimal	0.165649	no_improvement	nested_isotonic | diff_conf_quality only, nested isotonic | 129s | 36f
-2026-03-10 17:27:03	exp58_baseline_spline_low_eta	0.164531	improved	spline | baseline features + spline + low eta | 123s | 35f
-2026-03-10 17:28:07	exp59_baseline_nested_orig	0.165678	no_improvement	nested_isotonic | baseline features + nested iso + original params | 63s | 35f
-2026-03-10 17:30:11	exp60_coach_conf_nested	0.166075	no_improvement	nested_isotonic | coach + conference, nested isotonic | 125s | 38f
+2026-03-10 17:08:03	exp58_baseline_spline_low_eta	0.164531	improved	spline | baseline features + spline + low eta | 255s | 35f	
+2026-03-10 17:11:22	exp59_baseline_nested_orig	0.165678	no_improvement	nested_isotonic | baseline features + nested iso + original params | 200s | 35f	
+2026-03-10 17:11:23	exp60_coach_conf_nested	1.0	crash	coach + conference, nested isotonic | 0s | need at least one array to concatenate	
+2026-03-10 17:11:50	exp51_conf_nested	0.16565	no_improvement	nested_isotonic | conference features, nested isotonic | 324s | 38f	
+2026-03-10 17:14:21	exp52_conf_spline	0.165166	no_improvement	spline | conference features, spline calibration | 152s | 38f	
+2026-03-10 17:16:51	exp53_conf_tourney_nested	0.165252	no_improvement	nested_isotonic | conf tourney features, nested isotonic | 149s | 38f	
+2026-03-10 17:18:54	exp54_coach_nested	0.165367	no_improvement	nested_isotonic | coach features, nested isotonic | 124s | 37f	
+2026-03-10 17:20:40	exp55_all_new_nested	0.165157	no_improvement	nested_isotonic | all new features, nested isotonic | 106s | 39f	
+2026-03-10 17:22:51	exp56_all_new_spline	0.164587	no_improvement	spline | all new features, spline calibration | 130s | 39f	
+2026-03-10 17:25:00	exp57_conf_minimal	0.165649	no_improvement	nested_isotonic | diff_conf_quality only, nested isotonic | 129s | 36f	
+2026-03-10 17:27:03	exp58_baseline_spline_low_eta	0.164531	improved	spline | baseline features + spline + low eta | 123s | 35f	
+2026-03-10 17:28:07	exp59_baseline_nested_orig	0.165678	no_improvement	nested_isotonic | baseline features + nested iso + original params | 63s | 35f	
+2026-03-10 17:30:11	exp60_coach_conf_nested	0.166075	no_improvement	nested_isotonic | coach + conference, nested isotonic | 125s | 38f	
+2026-03-10 17:39:55	exp61_sigmoid_cal	0.164578	no_improvement	optimized sigmoid sigma | 95s | 35f	
+2026-03-10 17:41:27	exp62_seed_blend	0.164531	improved	seed prior blend w=0.00 | 92s	
+2026-03-10 17:42:48	exp63_binary_obj	0.16634	no_improvement	binary logistic obj | 81s | 35f	
+2026-03-10 17:43:54	exp64_diff_only	0.166313	no_improvement	diff-only features nested iso | 66s | 11f	
+2026-03-10 17:45:02	exp65_compact	0.167352	no_improvement	compact feats n=0.167352 s=0.166304 | 67s | 15f	
+2026-03-10T19:04:30.895292	exp66_backward_elim		skip	too slow, killed	1.0
+2026-03-10 19:08:33	exp67_high_reg	0.165328	no_improvement	alpha=1 lambda=5 | 206s | 35f
+2026-03-10 19:39:59	exp68_dart	1.000000	skip	DART booster too slow, killed
+2026-03-10 19:40:00	exp69_logreg	0.166187	no_improvement	logistic regression C=0.1 | 1s | 35f
+2026-03-10 19:42:05	exp70_stack	0.164499	improved	XGB+LR stack w=0.90 | 125s
+2026-03-10 19:45:17	exp71_huber	0.166225	no_improvement	huber slope=5 n=0.166225 s=0.165049 | 193s | 35f
+2026-03-10 19:48:29	exp72_augment	0.165657	no_improvement	augment swap T1/T2 n=0.165657 s=0.164706 | 192s | 35f
+2026-03-10 19:52:25	exp73_importance_prune	0.166732	no_improvement	top 20 features by gain n=0.166732 s=0.165370 | 237s | 20f
+2026-03-10 19:53:24	exp74_catboost	0.166253	no_improvement	catboost n=0.166253 s=0.165260 | 58s | 35f
+2026-03-10 19:53:57	exp75_mlp	0.166360	no_improvement	MLP 128-64 n=0.166360 s=0.165425 | 33s | 35f
+2026-03-10 19:54:45	exp76_rf	0.166887	no_improvement	RF 500 trees n=0.166887 s=0.165921 | 49s | 35f
+2026-03-10 19:57:00	exp77_temporal_weight	0.165599	no_improvement	temporal weights decay=0.05 n=0.165599 s=0.164730 | 135s | 35f
+2026-03-10 19:58:58	exp78_target_clip	0.165465	no_improvement	target clip [-25,25] n=0.165465 s=0.164961 | 118s | 35f
+2026-03-10 20:01:23	exp79_interactions	0.164755	improved	interaction feats n=0.164755 s=0.164518 | 145s | 40f
+2026-03-10 20:08:47	exp80_triple_ensemble	0.165218	no_improvement	XGB+CB+RF w=(np.float64(0.9000000000000001), np.float64(0.1), 0) n=0.165218 s=0.164519 | 445s
